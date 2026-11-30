@@ -1,3 +1,4 @@
+import asyncio
 import random
 import time
 from dataclasses import dataclass
@@ -29,7 +30,7 @@ class FakeLLM:
         rate_500: float = 0.0,
         hang_rate: float = 0.0,
         max_inflight: int | None = None,
-        seed: int | None = None,    
+        seed: int | None = None,
     ):
 
         self.model_name = model_name if model_name else "Temp-LLM"
@@ -70,9 +71,7 @@ class FakeLLM:
 
             # Simulate latency
             sleep_time = random.uniform(0, self.latency)
-            duration = time.perf_counter() + sleep_time
-            while time.perf_counter() < duration:
-                pass
+            await asyncio.sleep(sleep_time)
 
             r = random.random()
 
