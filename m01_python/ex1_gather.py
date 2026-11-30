@@ -26,7 +26,7 @@ def prompts_generator(n: int) -> list[str]:
     return [f"Prompt {i}" for i in range(n)]
 
 
-def __main__():
+if __name__ == "__main__":
     llm = FakeLLM(model_name="Test-LLM", seed=1)
     prompts = prompts_generator(20)
 
