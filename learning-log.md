@@ -9,11 +9,11 @@
         the variable's to it's orginal state. Without a monkey patch the environment variable's value set by one test
         permanently change the value affecting other tests in that run.
     - QA3: What is the difference between ruff check and ruff format --check? Which one can find a bug?
-        - Ans: Ruff check helps you find bugs where as ruff format --check makes sure a defined code format is followed.
+        - Ans: Ruff check helps you find bugs where as ruff format --check makes sure a defined code format is followed. The latter cannot find bugs.
     - QA4: Why commit uv.lock to the repo? Describe a problem it prevents.
         - Ans: uv.lock contains the versions required for the repo to run, it is only to be editted by uv although the file
         itself is human readable. This allows uv to maintain a set of requirements allowing other computers to work on the 
-        same set up as the developer.
+        same set up as the developer. It pins the exact versions so that there are no dependancy issues.
 
 - ### Session 1.2 ###
 
@@ -21,7 +21,7 @@
         - Ans: Without await a coroutine object is returned and the program continues. This is a threat as the coroutine object will break
         the program ahead as the value's expected are never extracted. Coroutine was never awaited.
     - QA2: Why does the concurrent run take about as long as the slowest single call, instead of the total of all calls?
-        - Ans: Concurrent calls are concurrent meaning they overlap so unless a resource is shared no thread is waiting, they all execute concurrently.
+        - Ans: In concurrent run the event loop manages multiple events for them to run without waiting for another. When all tasks are complete the run is complete, so the slowest task becomes the bottel neck. 1 task does not have to be complete for the other to be running unless the task awaits the first task.
     - QA3: Would asyncio speed up tokenizing a million documents on your laptop? Explain why or why not.
         - Ans: No, tokenization has no waiting involved. The optimal solution involves true parallel processing by using multiple cores. 
     - QA4: The calls finish in random order. How does gather still return results in input order, and why is that useful?
