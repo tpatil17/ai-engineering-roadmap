@@ -13,7 +13,6 @@ class BatchResult:
 async def run_batch(
     llm, prompts: list[str], concurrency: int, timeout: float
 ) -> BatchResult:
-    """Run a batch of prompts and return the results in input order."""
 
     semaphore = asyncio.Semaphore(concurrency)
     successes: dict[int, LLMResult] = {}

@@ -26,3 +26,15 @@
         - Ans: No, tokenization has no waiting involved. The optimal solution involves true parallel processing by using multiple cores. 
     - QA4: The calls finish in random order. How does gather still return results in input order, and why is that useful?
         - Ans: gather allocates the output of each call a fixed space, the space is ordered to match the calling order. Each call output is stored back in the assigned space and once all outputs or calls have ended their result is returned. It helps us track call vise behaviour and understand how each call reacted.
+
+- ### Session 1.3 ###
+
+    - QA1: A semaphore of 10 is in place, yet the provider still says you sent too many requests per minute. How is that possible?
+        - Ans: Semaphore does not help with limiting the rate of calls per minute, it's main job is te regulate the number of concurrent requests.
+        A semaphore with 10 will make sure no more than 10 requests run concurrently. Example: Imagine the limit per min is 20 but each call only takes 0.1 sec to complete, the semaphore will make sure no more than 10 calls run concurrently but it is possible to exhaust the rate limit by making multiple calls of batch size 10.
+    - QA2: In gather without return_exceptions=True, one call raises. What happens to your results and to the other calls?
+        - Ans: Without return_exception=True, the default state is False which rasises an exception on failure for the failed task however other tasks continue but nothing is stored and the results are not available.
+    - QA3: Why does in_flight return to 0 after a timeout? What would happen in a long-running service if it did not?
+        - Ans: A timeout cancels the task so in_flight returns to 0, we used a try/finally block around in_flight which makes the program robust. Event after an exception or abrupt cancelation the finally block is executed which decreses in_flight by 1. If in_flight is not reduced it will create a false count where no process is runnig but our count indicates otherwise this could lead to infinite starvation is max_limit is set.
+    - QA4: Give one situation where you would use as_completed instead of gather, and say why.
+        - Ans: In case the order of completion matter's as complete gives us the first completed process. Imagine we are building a loading bar or showing what processes are done, in this as complete will help us get the results of processes done and wait for the ones still running. gather on the other hand returns the same order the way tasks were called. 
