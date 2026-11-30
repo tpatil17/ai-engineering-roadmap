@@ -28,8 +28,8 @@ class FakeLLM:
         rate_429: float = 0.0,
         rate_500: float = 0.0,
         hang_rate: float = 0.0,
-        max_inflight: int = None,
-        seed: int = None,
+        max_inflight: int | None = None,
+        seed: int | None = None,    
     ):
 
         self.model_name = model_name if model_name else "Temp-LLM"
