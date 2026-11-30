@@ -15,3 +15,6 @@
         itself is human readable. This allows uv to maintain a set of requirements allowing other computers to work on the 
         same set up as the developer.
 
+- ### Session 1.2 ###
+
+
