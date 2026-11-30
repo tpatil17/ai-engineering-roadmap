@@ -23,13 +23,13 @@ class LLMResult:
 class FakeLLM:
     def __init__(
         self,
-        model_name: str,
-        latency: float,
-        rate_429: float,
-        rate_500: float,
-        hang_rate: float,
-        max_inflight: int,
-        seed: int,
+        model_name: str = "Temp-LLM",
+        latency: float = random.uniform(0.2, 1.5),
+        rate_429: float = 0.0,
+        rate_500: float = 0.0,
+        hang_rate: float = 0.0,
+        max_inflight: int = None,
+        seed: int = None,
     ):
 
         self.model_name = model_name if model_name else "Temp-LLM"
@@ -69,7 +69,7 @@ class FakeLLM:
             self.precise_maybe_sleep(self.hang_rate, 3600)
 
             # Simulate latency
-            sleep_time = random.random(0, self.latency)
+            sleep_time = random.uniform(0, self.latency)
             duration = time.perf_counter() + sleep_time
             while time.perf_counter() < duration:
                 pass
