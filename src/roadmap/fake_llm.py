@@ -5,11 +5,10 @@ from dataclasses import dataclass
 
 
 class LLMError(Exception):
-    """Custom exception for LLM errors."""
+    """An error from the (fake) LLM provider, carrying its HTTP status code."""
 
-    def __init__(self, message: str, status_code: int):
-
-        super().__init__(message)
+    def __init__(self, status_code: int, message: str = ""):
+        super().__init__(f"{status_code}: {message}" if message else str(status_code))
         self.status_code = status_code
 
 
@@ -18,75 +17,72 @@ class LLMResult:
     text: str
     input_tokens: int
     output_tokens: int
-    latency_ms: float
+    latency_ms: int
 
 
 class FakeLLM:
+    """A fake LLM with controllable latency, failures and a concurrency cap."""
+
     def __init__(
         self,
         model_name: str = "Temp-LLM",
-        latency: float = random.uniform(0.2, 1.5),
+        latency: tuple[float, float] = (0.2, 1.5),
         rate_429: float = 0.0,
         rate_500: float = 0.0,
         hang_rate: float = 0.0,
-        max_inflight: int | None = None,
+        max_in_flight: int | None = None,
         seed: int | None = None,
     ):
-
-        self.model_name = model_name if model_name else "Temp-LLM"
-        self.rate_429 = rate_429 if rate_429 else 0
-        self.latency = latency if latency else 0
-        self.rate_500 = rate_500 if rate_500 else 0
-        self.hang_rate = hang_rate if hang_rate else 0
-        self.max_inflight = max_inflight if max_inflight else None
-        self.seed = seed if seed else None
+        self.model_name = model_name
+        self.latency = latency
+        self.rate_429 = rate_429
+        self.rate_500 = rate_500
+        self.hang_rate = hang_rate
+        self.max_in_flight = max_in_flight
+        self.seed = seed
+        self.rng = random.Random(seed)
 
         # counters
         self.calls = 0
         self.in_flight = 0
         self.peak_in_flight = 0
 
-    def precise_maybe_sleep(self, probability: float, duration: float) -> None:
-        """Pause with sub-millisecond precision using perf_counter."""
-        if random.random() < probability:
-            target = time.perf_counter() + duration
-            while time.perf_counter() < target:
-                pass
+    async def _maybe_hang(self, probability: float, duration: float = 3600) -> None:
+        """With the given probability, sleep long enough to look like a hung connection."""
+        if self.rng.random() < probability:
+            await asyncio.sleep(duration)
 
     async def complete(self, prompt: str) -> LLMResult:
-
         start = time.perf_counter()
         self.calls += 1
         self.in_flight += 1
         self.peak_in_flight = max(self.peak_in_flight, self.in_flight)
 
         try:
-            if self.max_inflight is not None and self.in_flight > self.max_inflight:
+            if self.max_in_flight is not None and self.in_flight > self.max_in_flight:
                 raise LLMError(
-                    f"Too many in-flight requests: {self.in_flight} > {self.max_inflight}",
-                    status_code=429,
+                    429,
+                    f"too many in-flight requests: {self.in_flight} > {self.max_in_flight}",
                 )
 
-            self.precise_maybe_sleep(self.hang_rate, 3600)
+            await self._maybe_hang(self.hang_rate)
 
             # Simulate latency
-            sleep_time = random.uniform(0, self.latency)
-            await asyncio.sleep(sleep_time)
+            await asyncio.sleep(self.rng.uniform(*self.latency))
 
-            r = random.random()
-
+            r = self.rng.random()
             if r < self.rate_429:
-                raise LLMError("Simulated 429 error", status_code=429)
-            elif r < self.rate_429 + self.rate_500:
-                raise LLMError("Simulated 500 error", status_code=500)
+                raise LLMError(429, "simulated rate limit")
+            if r < self.rate_429 + self.rate_500:
+                raise LLMError(500, "simulated server error")
 
-            elapsed = time.perf_counter() - start
-
+            words = prompt.split()
+            text = " ".join(words[:20])
             return LLMResult(
-                text=prompt[:20],
-                input_tokens=len(prompt.split()),
-                output_tokens=len(prompt[:20].split()),
-                latency_ms=elapsed,
+                text=text,
+                input_tokens=len(words),
+                output_tokens=len(text.split()),
+                latency_ms=int((time.perf_counter() - start) * 1000),
             )
         finally:
             self.in_flight -= 1

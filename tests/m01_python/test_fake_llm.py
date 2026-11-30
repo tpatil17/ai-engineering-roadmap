@@ -2,109 +2,84 @@ import asyncio
 
 import pytest
 
-from src.roadmap.fake_llm import FakeLLM, LLMError
+from roadmap.fake_llm import FakeLLM, LLMError
+
+FAST = (0.01, 0.01)
 
 
-@pytest.mark.asyncio
 async def test_success():
-
-    llm = FakeLLM(
-        model_name="Test-LLM",
-        latency=0.01,
-        seed=42,
-    )
+    llm = FakeLLM(latency=FAST, seed=42)
 
     result = await llm.complete("a b c")
+
     assert result.text == "a b c"
     assert result.input_tokens == 3
 
 
-@pytest.mark.asyncio
-async def test_always_429():
+async def test_text_is_first_20_words():
+    llm = FakeLLM(latency=FAST)
+    prompt = " ".join(f"word{i}" for i in range(30))
 
-    llm = FakeLLM(
-        model_name="Test-LLM",
-        latency=0.01,
-        rate_429=1.0,  # Always return 429
-        seed=42,
-    )
+    result = await llm.complete(prompt)
+
+    assert result.text.split() == prompt.split()[:20]
+    assert result.output_tokens == 20
+
+
+async def test_always_429():
+    llm = FakeLLM(latency=FAST, rate_429=1.0, seed=42)
 
     with pytest.raises(LLMError) as e:
         await llm.complete("a b c")
+
     assert e.value.status_code == 429
 
 
-@pytest.mark.asyncio
 async def test_always_500():
+    llm = FakeLLM(latency=FAST, rate_500=1.0, seed=42)
 
-    llm = FakeLLM(
-        model_name="Test-LLM",
-        latency=0.01,
-        rate_500=1.0,  # Always return 500
-        seed=42,
-    )
     with pytest.raises(LLMError) as e:
         await llm.complete("a b c")
+
     assert e.value.status_code == 500
 
 
-@pytest.mark.asyncio
+async def _outcomes(llm: FakeLLM, n: int) -> list[str]:
+    outcomes = []
+    for _ in range(n):
+        try:
+            await llm.complete("a b c")
+            outcomes.append("ok")
+        except LLMError as e:
+            outcomes.append(str(e.status_code))
+    return outcomes
+
+
 async def test_seed_is_reproducible():
+    run_a = await _outcomes(FakeLLM(latency=FAST, rate_429=0.5, seed=7), 10)
+    run_b = await _outcomes(FakeLLM(latency=FAST, rate_429=0.5, seed=7), 10)
 
-    llm1 = FakeLLM(
-        model_name="Test-LLM",
-        latency=0.01,
-        rate_429=0.5,
-        seed=7,
-    )
-
-    llm2 = FakeLLM(
-        model_name="Test-LLM",
-        latency=0.01,
-        rate_429=0.5,
-        seed=7,
-    )
-
-    res_arr1 = []
-    res_arr2 = []
-
-    while len(res_arr1) < 10:
-        try:
-            result1 = await llm1.complete("a b c")
-            res_arr1.append(result1)
-
-        except LLMError as e:
-            res_arr1.append(e.status_code)
-
-    while len(res_arr2) < 10:
-        try:
-            result2 = await llm2.complete("a b c")
-            res_arr2.append(result2)
-
-        except LLMError as e:
-            res_arr2.append(e.status_code)
-
-    assert len(res_arr1) == len(res_arr2)
+    assert run_a == run_b
+    assert "ok" in run_a and "429" in run_a  # the seed really mixes outcomes
 
 
-@pytest.mark.asyncio
 async def test_counters():
+    llm = FakeLLM(latency=FAST, seed=42)
+    assert (llm.calls, llm.in_flight, llm.peak_in_flight) == (0, 0, 0)
 
-    llm = FakeLLM(
-        model_name="Test-LLM",
-        latency=0.01,
-        seed=42,
-    )
-
-    assert llm.calls == 0
-    assert llm.in_flight == 0
-    assert llm.peak_in_flight == 0
-
-    async def make_call():
-        await llm.complete("a b c")
-
-    tasks = [asyncio.create_task(make_call()) for _ in range(3)]
-    await asyncio.gather(*tasks)
+    await asyncio.gather(*(llm.complete("a b c") for _ in range(3)))
 
     assert llm.calls == 3
     assert llm.in_flight == 0
+
+
+async def test_max_in_flight():
+    llm = FakeLLM(latency=FAST, max_in_flight=2)
+
+    results = await asyncio.gather(
+        *(llm.complete("a b c") for _ in range(5)), return_exceptions=True
+    )
+
+    errors = [r for r in results if isinstance(r, LLMError)]
+    assert len(errors) == 3
+    assert all(e.status_code == 429 for e in errors)

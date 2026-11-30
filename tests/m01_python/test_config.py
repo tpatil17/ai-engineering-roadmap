@@ -1,7 +1,7 @@
 import pydantic
 import pytest
 
-from src.roadmap.config import Settings
+from roadmap.config import Settings
 
 
 def test_default():
@@ -19,13 +19,17 @@ def test_override(monkeypatch):
     assert settings.max_concurrency == 5
 
 
-def test_invalid_value_rejected():
+def test_invalid_value_rejected(monkeypatch):
 
+    monkeypatch.setenv("ROADMAP_MAX_CONCURRENCY", "0")  # Invalid value
     with pytest.raises(pydantic.ValidationError):
-        Settings(max_concurrency=0)  # Invalid value, should raise ValueError
+        Settings()
 
 
-def test_type_conversion():
+def test_type_conversion(monkeypatch):
 
-    settings = Settings(llm_timeout_s="2.5")  # Should convert string to int
-    assert type(settings.llm_timeout_s) == float
+    monkeypatch.setenv("ROADMAP_LLM_TIMEOUT_S", "2.5")
+
+    settings = Settings()  # the env var string becomes a float
+
+    assert settings.llm_timeout_s == 2.5

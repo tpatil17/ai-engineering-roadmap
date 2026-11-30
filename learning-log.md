@@ -18,12 +18,11 @@
 - ### Session 1.2 ###
 
     - QA1: What happens if you call llm.complete("hi") without await? What does Python give back, and does any work happen?
-        - Ans: complete is an async function or a coroutine that must be awaited. Without await python returns with an error
-        stating the coroutine was never awaited and needs to be awaited. No work is done.
+        - Ans: Without await a coroutine object is returned and the program continues. This is a threat as the coroutine object will break
+        the program ahead as the value's expected are never extracted. Coroutine was never awaited.
     - QA2: Why does the concurrent run take about as long as the slowest single call, instead of the total of all calls?
-        - Ans: concurrent run calls in parallel so all n calls are being executed together so the time taken is as long
-        as the slowest one. As each call finishes its result is reccorded and once all parallel calls are done function completes.
+        - Ans: Concurrent calls are concurrent meaning they overlap so unless a resource is shared no thread is waiting, they all execute concurrently.
     - QA3: Would asyncio speed up tokenizing a million documents on your laptop? Explain why or why not.
-        - Ans: No, asyncio is built for parallel processing. When tokenizing we need the same thread to execute the entire process so that the context is preserved and position embeddings are appropriately assigned.
+        - Ans: No, tokenization has no waiting involved. The optimal solution involves true parallel processing by using multiple cores. 
     - QA4: The calls finish in random order. How does gather still return results in input order, and why is that useful?
         - Ans: gather allocates the output of each call a fixed space, the space is ordered to match the calling order. Each call output is stored back in the assigned space and once all outputs or calls have ended their result is returned. It helps us track call vise behaviour and understand how each call reacted.

@@ -1,39 +1,41 @@
 import asyncio
 import time
 
-from src.roadmap.fake_llm import FakeLLM
+from roadmap.fake_llm import FakeLLM, LLMResult
 
 
-async def sequential_calls(llm: str, prompts: list[str]):
-    start = time.perf_counter()
+async def run_sequential(llm: FakeLLM, prompts: list[str]) -> list[LLMResult]:
+    """Await each call one after another."""
     results = []
     for prompt in prompts:
-        result = await llm.complete(prompt)
-        results.append(result)
-    end = time.perf_counter()
-    return [results, end - start]
+        results.append(await llm.complete(prompt))
+    return results
 
 
-async def concurrent_calls(llm: str, prompts: list[str]):
-    start = time.perf_counter()
-    tasks = [asyncio.create_task(llm.complete(prompt)) for prompt in prompts]
-    results = await asyncio.gather(*tasks)
-    end = time.perf_counter()
-    return [results, end - start]
+async def run_concurrent(llm: FakeLLM, prompts: list[str]) -> list[LLMResult]:
+    """Run all calls at once; results come back in input order."""
+    return await asyncio.gather(*(llm.complete(prompt) for prompt in prompts))
 
 
 def prompts_generator(n: int) -> list[str]:
-    return [f"Prompt {i}" for i in range(n)]
+    return [f"prompt {i}" for i in range(n)]
+
+
+async def main() -> None:
+    prompts = prompts_generator(20)
+
+    start = time.perf_counter()
+    await run_sequential(FakeLLM(seed=1), prompts)
+    sequential_s = time.perf_counter() - start
+
+    start = time.perf_counter()
+    await run_concurrent(FakeLLM(seed=1), prompts)
+    concurrent_s = time.perf_counter() - start
+
+    print(f"sequential: {sequential_s:.2f} s")
+    print(f"concurrent: {concurrent_s:.2f} s")
+    print(f"speedup:    {sequential_s / concurrent_s:.1f}x")
 
 
 if __name__ == "__main__":
-    llm = FakeLLM(model_name="Test-LLM", seed=1)
-    prompts = prompts_generator(20)
-
-    print("Sequential calls:")
-    sequential_results = asyncio.run(sequential_calls(llm, prompts))
-    print(f"time taken by sequential calls: {sequential_results[1]:.2f} seconds")
-
-    print("\nConcurrent calls:")
-    concurrent_results = asyncio.run(concurrent_calls(llm, prompts))
-    print(f"time taken by concurrent calls: {concurrent_results[1]:.2f} seconds")
+    asyncio.run(main())
