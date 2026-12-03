@@ -2,6 +2,7 @@ import asyncio
 from dataclasses import dataclass
 
 from roadmap.fake_llm import LLMError, LLMResult
+from roadmap.retry import call_with_retry
 
 
 @dataclass
@@ -11,7 +12,7 @@ class BatchResult:
 
 
 async def run_batch(
-    llm, prompts: list[str], concurrency: int, timeout: float
+    llm, prompts: list[str], concurrency: int, timeout: float, attempts: int = 1
 ) -> BatchResult:
 
     semaphore = asyncio.Semaphore(concurrency)
@@ -22,7 +23,9 @@ async def run_batch(
 
         async with semaphore:
             try:
-                result = await asyncio.wait_for(llm.complete(prompt), timeout)
+                result = await call_with_retry(
+                    lambda: llm.complete(prompt), attempts=attempts, timeout=timeout
+                )
                 successes[index] = result
             except TimeoutError:
                 failures[index] = "timeout"
