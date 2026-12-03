@@ -20,19 +20,23 @@ async def call_with_retry(
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     rng: random.Random | None = None,
 ) -> T:
-
+    
     if rng is None:
         rng = random.Random()
+    
+    for att in range(attempts):
 
-    for attempt in range(attempts):
         try:
-            return await asyncio.wait_for(fn(), timeout)
-        except TimeoutError:
-            if attempt == attempts - 1:
+
+            return await asyncio.wait_for(fn(), timeout=timeout)
+        
+        except asyncio.TimeoutError:
+            if att == attempts-1:
                 raise
         except LLMError as e:
-            if e.status_code not in RETRYABLE_STATUS or attempt == attempts - 1:
+            if e.status_code not in RETRYABLE_STATUS or att == attempts-1:
                 raise
-        # Exponential backoff with jitter
-        delay = min(max_delay, base * (2**attempt)) + rng.uniform(0, base)
+        
+        delay =min( max_delay, base * 2**att) + rng.uniform(0, base)
         await sleep(delay)
+    

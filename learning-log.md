@@ -38,3 +38,17 @@
         - Ans: A timeout cancels the task so in_flight returns to 0, we used a try/finally block around in_flight which makes the program robust. Event after an exception or abrupt cancelation the finally block is executed which decreses in_flight by 1. If in_flight is not reduced it will create a false count where no process is runnig but our count indicates otherwise this could lead to infinite starvation is max_limit is set.
     - QA4: Give one situation where you would use as_completed instead of gather, and say why.
         - Ans: In case the order of completion matter's as complete gives us the first completed process. Imagine we are building a loading bar or showing what processes are done, in this as complete will help us get the results of processes done and wait for the ones still running. gather on the other hand returns the same order the way tasks were called. 
+
+- ### Session 1.4 ###
+
+    - QA1: Why should a client never retry a 400 or a 401? What does each one mean?
+        - Ans: 400 or 401 are typically associated with a bad request or unauthorized entry, meaning the request sent either has an issue or the user is not authorized to make the request. A retry won't change the result, the request or authorization needs to change. 400 is a bad request, 401 is unauthorized access.
+
+    - QA2: 1,000 clients hit a 503 at the same moment and retry after exactly 1 s. What happens, and how does jitter change it?
+        - Ans: In the case above the 1000 client will retry the request again at the same time, a retry storm. They will end up facing the same issue over again. A jitter adds randomness to delay times so all clients don't wake up at the same time, this spreads spawining time and helps resolve requests.
+
+    - QA3: Why does call_with_retry take fn instead of a coroutine? What error do you get if you pass llm.complete("hi") and the first attempt fails?
+        -Ans: A function is callable that can be called multiple times, a coroutine cal only be awaited once. The call_with_retry take in a fn() that creates a new coroutine each time it is called. llm.complete("hi") is a coroutine, upon failure an if the coroutine is awaited a seccond time "Runtime Error" will be raised, "cannot reuse alredy awaited coroutine". A TypeError will be raised on passing a coroutine as a callable function.
+
+    - QA4: Name one action an AI agent might take that must not be retried blindly after a timeout. What could go wrong, and how would you make it safe?
+        - Ans: In case of timeouts there is no confirmation whether an action or request was completed. An AI Agent might force a retry blindly and actions such as payments or messages might get retried. To avoid duplicate requests I would use an Idempotency key, a uniques ID tied to the request, everytime the request is retried so the server knows its a duplicate if that key exists and confirms it get's executed only once. Other ways include a confirmation check, an agent can request a confirmation or human intervention a human can approve the next step.

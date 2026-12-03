@@ -152,6 +152,9 @@ async def test_delays_grow_and_are_capped():
         assert False, "Expected LLMError to be raised"
 
     assert all(earlier <= later for earlier, later in pairwise(sleep_times[:3]))
+    for i, delay in enumerate(sleep_times):
+        backoff = min(2, 0.5 * 2**i)
+        assert backoff <= delay <= backoff + 0.5, f"delay {i} = {delay:.3f}"
 
 
 async def test_jitter_varies():
