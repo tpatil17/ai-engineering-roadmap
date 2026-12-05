@@ -48,7 +48,7 @@ class FakeLLM:
         self.peak_in_flight = 0
 
     async def _maybe_hang(self, probability: float, duration: float = 3600) -> None:
-        """With the given probability, sleep long enough to look like a hung connection."""
+        """With the given probability, sleep long enough to look like a hung call."""
         if self.rng.random() < probability:
             await asyncio.sleep(duration)
 
@@ -62,7 +62,8 @@ class FakeLLM:
             if self.max_in_flight is not None and self.in_flight > self.max_in_flight:
                 raise LLMError(
                     429,
-                    f"too many in-flight requests: {self.in_flight} > {self.max_in_flight}",
+                    f"too many in-flight requests: "
+                    f"{self.in_flight} > {self.max_in_flight}",
                 )
 
             await self._maybe_hang(self.hang_rate)

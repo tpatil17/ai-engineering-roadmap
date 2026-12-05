@@ -1,18 +1,15 @@
 import asyncio
 import random
 from itertools import pairwise
-from typing import TypeVar
 
 from m01_python.ex1_gather import prompts_generator
 from m01_python.ex5_run_batch import run_batch
 from roadmap.fake_llm import FakeLLM, LLMError
-
-T = TypeVar("T")
 from roadmap.retry import call_with_retry
 
 
 class Flakey:
-    def __init__(self, outcomes: list[T]):
+    def __init__(self, outcomes: list[object]):
 
         self.calls = 0  # counter for number of calls
         self.outcomes = outcomes
@@ -40,7 +37,7 @@ async def test_succeeds_after_two_failures():
     result = await call_with_retry(
         flakey,
         attempts=3,
-        timeout=1.0,
+        attempt_timeout=1.0,
         base=0.1,
         max_delay=0.5,
         sleep=lambda delay: record_sleep(delay, sleep_times),
@@ -63,7 +60,7 @@ async def test_non_retryable_raises_immediately():
         await call_with_retry(
             flakey,
             attempts=3,
-            timeout=1.0,
+            attempt_timeout=1.0,
             base=0.1,
             max_delay=0.5,
             sleep=lambda delay: record_sleep(delay, sleep_times),
@@ -72,7 +69,7 @@ async def test_non_retryable_raises_immediately():
     except LLMError as e:
         assert e.status_code == 400
     else:
-        assert False, "Expected LLMError to be raised"
+        raise AssertionError("Expected LLMError to be raised")
 
     assert flakey.calls == 1
     assert len(sleep_times) == 0
@@ -93,7 +90,7 @@ async def test_timeout_is_retried():
     timeout_fn.ctr = 0
     result = await call_with_retry(
         lambda: timeout_fn(),
-        timeout=0.05,
+        attempt_timeout=0.05,
     )
 
     assert result == "ok"
@@ -116,7 +113,7 @@ async def test_gives_up():
         await call_with_retry(
             flakey,
             attempts=4,
-            timeout=1.0,
+            attempt_timeout=1.0,
             base=0.1,
             max_delay=0.5,
             sleep=lambda delay: record_sleep(delay, sleep_times),
@@ -125,7 +122,7 @@ async def test_gives_up():
     except LLMError as e:
         assert e.status_code == 503
     else:
-        assert False, "Expected LLMError to be raised"
+        raise AssertionError("Expected LLMError to be raised")
 
     assert flakey.calls == 4
     assert len(sleep_times) == 3
@@ -149,7 +146,7 @@ async def test_delays_grow_and_are_capped():
     except LLMError as e:
         assert e.status_code == 503
     else:
-        assert False, "Expected LLMError to be raised"
+        raise AssertionError("Expected LLMError to be raised")
 
     assert all(earlier <= later for earlier, later in pairwise(sleep_times[:3]))
     for i, delay in enumerate(sleep_times):
@@ -199,7 +196,7 @@ async def test_retries_reduce_failures():
 
     # Run without retries
     result_no_retry = await run_batch(
-        llm, concurrency=5, timeout=10, prompts=prompts, attempts=1
+        llm, concurrency=5, per_call_timeout=10, prompts=prompts, attempts=1
     )
     failures_no_retry = len(result_no_retry.failures)
 
@@ -208,7 +205,7 @@ async def test_retries_reduce_failures():
 
     # Run with retries
     result_with_retry = await run_batch(
-        llm, concurrency=5, timeout=10, prompts=prompts, attempts=3
+        llm, concurrency=5, per_call_timeout=10, prompts=prompts, attempts=3
     )
     failures_with_retry = len(result_with_retry.failures)
 

@@ -12,7 +12,11 @@ class BatchResult:
 
 
 async def run_batch(
-    llm, prompts: list[str], concurrency: int, timeout: float, attempts: int = 1
+    llm,
+    prompts: list[str],
+    concurrency: int,
+    per_call_timeout: float,
+    attempts: int = 1,
 ) -> BatchResult:
 
     semaphore = asyncio.Semaphore(concurrency)
@@ -24,7 +28,9 @@ async def run_batch(
         async with semaphore:
             try:
                 result = await call_with_retry(
-                    lambda: llm.complete(prompt), attempts=attempts, timeout=timeout
+                    lambda: llm.complete(prompt),
+                    attempts=attempts,
+                    attempt_timeout=per_call_timeout,
                 )
                 successes[index] = result
             except TimeoutError:

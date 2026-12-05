@@ -8,8 +8,13 @@ authors = [
 ]
 requires-python = ">=3.11.9"
 dependencies = [
+    "fastapi>=0.165.1",
+    "httpx>=0.29.0",
+    "openai>=3.63.0",
+    "openai-agents>=0.26.2",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
+    "uvicorn>=0.55.0",
 ]
 
 [project.scripts]
@@ -31,3 +36,20 @@ dev = [
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "F",     # Pyflakes (unused imports, undefined variables)
+    "I",     # isort (standard import sorting)
+    "UP",    # pyupgrade (modernizes syntax for your Python version)
+    "B",     # flake8-bugbear (catches common bugs and design pitfalls)
+    "ASYNC", # flake8-async (catches blocking calls inside async functions)
+    "FAST",  # FastAPI-specific best practices (e.g., enforcing Annotated with Depends)
+]
+ignore = [
+    "ASYNC109",  # timeouts are deliberately per attempt / per call
+]

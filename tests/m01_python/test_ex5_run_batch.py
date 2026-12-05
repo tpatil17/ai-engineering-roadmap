@@ -16,7 +16,7 @@ async def test_run_batch():
     timeout = 0.1
 
     results = await run_batch(
-        llm, prompts, concurrency=max_concurrency, timeout=timeout
+        llm, prompts, concurrency=max_concurrency, per_call_timeout=timeout
     )
 
     successes, failures = results.successes, results.failures
