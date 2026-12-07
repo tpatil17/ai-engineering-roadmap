@@ -52,3 +52,14 @@
 
     - QA4: Name one action an AI agent might take that must not be retried blindly after a timeout. What could go wrong, and how would you make it safe?
         - Ans: In case of timeouts there is no confirmation whether an action or request was completed. An AI Agent might force a retry blindly and actions such as payments or messages might get retried. To avoid duplicate requests I would use an Idempotency key, a uniques ID tied to the request, everytime the request is retried so the server knows its a duplicate if that key exists and confirms it get's executed only once. Other ways include a confirmation check, an agent can request a confirmation or human intervention a human can approve the next step.
+
+- ### Session 1.5 ###
+
+    - QA1: Why does it matter, in money and in speed, that invalid requests are rejected before the LLM is called?
+        - Ans: Depending on the nature of the invalid request, if it reaches the LLM, the LLM will try to process it. The response returned would be useless regardless of what it is. Asking LLM to process an input takes time and tokens (money), if we can garuntee that LLM only processes valid inputs we save both. Rejecting an input dereministically without involving an LLM saves time and money ny ensuring all calls valid.
+    - QA2: What does the LLMClient Protocol promise? Why does FakeLLM satisfy it without inheriting from it, and how do Depends and dependency_overrides use that to test the route without an API key?
+        - Ans: LLMClient promises an async function complete that returns a LLMResult. Since FakeLLM has a function complete that also returns an LLMResult the protocol is followed, a class does not have to inherit from a Protocol class to qualify, it has to fit the protocol. Depends makes sure that FastApi calls get_llm which passes a RealLLM as an argument which also fits the LLMClient protocol. Because our function is designed to accept LLMClient protocol any argument that qualifies (RealLLM or FakeLLM) can be passed. In test dependency_overrides help us change the RealLLM to a Fake on for testing purpose so that we can test functions without an API key .
+    - QA3: Your route returns an object with an extra field api_key_used. What does response_model do with it, and why is that useful?
+        - Ans: A response model enforces the model defined by the user, if any extra keys are found they are muted. The response_model also verifies all internal fields obey the type.
+    - QA4: Why is a bad model reply a 502, rather than a 500 or a 422?
+        - Ans: A 422 is reserved for unpprocessable content and 500 for internal server error. A bad Model is neither it means the problem is upstream in the LLM and might resolve on a retry, it is to do with the response returned by the model.
