@@ -13,3 +13,23 @@
 | 3 | 18.73 | 1.43 | 13.1x |
 
 The runs match because the seed fixes every simulated delay. Sequential time is the sum of the 20 delays; concurrent time is about the slowest single delay.
+
+- ## JSON returned by summarize end point ##
+
+The request sent: 
+'''
+curl -X 'POST' \
+  'http://127.0.0.1:8000/summarize' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "text": "D-Day, which took place on June 6, 1944, was the massive Allied invasion of Normandy, France, that turned the tide of World War II in Europe. Code-named Operation Overlord, this historic operation brought together American, British, Canadian, and other Allied forces to storm the heavily fortified beaches of Nazi-occupied France. It required years of meticulous planning, thousands of ships and airplanes, and immense bravery from the soldiers involved. By successfully breaking through Adolf Hitler s Atlantic Wall, the Allies established a crucial foothold in Western Europe that ultimately led to the defeat of Nazi Germany.\n\nThe execution of the beach landings was a brutal and terrifying test of courage for the Allied troops. Soldiers faced heavy gunfire, landmines, and intense artillery bombardment as they waded through the water toward the five designated landing zones: Utah, Omaha, Gold, Juno, and Sword. Omaha Beach was the site of the fiercest resistance, where American soldiers suffered thousands of casualties in the opening hours alone. Despite the chaotic conditions, unexpected obstacles, and heavy losses, the troops pushed forward, scaled the bluffs, and secured the beachheads. Their relentless determination secured the operational base needed to land more troops, vehicles, and supplies.\n\nIn conclusion, D-Day stands as one of the most significant and defining moments of World War II. The success of the invasion dealt a devastating blow to the German military and marked the beginning of the end for the Nazi regime. It opened up a critical second front in Europe, relieving pressure on the Soviet Union and paving the way for the liberation of Paris just a few months later. Today, D-Day is remembered as a triumph of Allied cooperation and a lasting symbol of the immense sacrifices made to restore freedom to Europe.",
+  "max_words": 50,
+  "style": "paragraph"
+}'
+'''
+
+Response:
+'''
+{"summary":"D-Day, on June 6, 1944, was a pivotal Allied invasion of Normandy that marked a turning point in WWII. Despite brutal resistance, heavy casualties, and intense preparations, American, British, and Canadian forces successfully breached Hitler's Atlantic Wall, enabling a crucial foothold in Western Europe that contributed to Germany's defeat and Europe's liberation.","word_count":52,"model":"gpt-4o-mini","input_tokens":379,"output_tokens":71,"latency_ms":2475}
+'''

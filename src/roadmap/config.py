@@ -9,6 +9,6 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = Field(
         default=None, validation_alias="OPENAI_API_KEY"
     )
-    llm_model: str = Field(default="Temp-LLM", min_length=1)
+    llm_model: str = Field(default="gpt-4o-mini", min_length=1)
     llm_timeout_s: float = Field(default=10, gt=0)
     max_concurrency: int = Field(default=10, ge=1, le=100)
