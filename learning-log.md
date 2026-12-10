@@ -63,3 +63,17 @@
         - Ans: A response model enforces the model defined by the user, if any extra keys are found they are muted. The response_model also verifies all internal fields obey the type.
     - QA4: Why is a bad model reply a 502, rather than a 500 or a 422?
         - Ans: A 422 is reserved for unpprocessable content and 500 for internal server error. A bad Model is neither it means the problem is upstream in the LLM and might resolve on a retry, it is to do with the response returned by the model.
+
+- ### Session 1.6 ###
+
+    - QA1: The provider rate limits your service. Why return 503 and not 429 to your caller? What would a well-built client do differently with each?
+        - Ans: 4xx usually mean the request needs modification and a rate limit is imposed by the server for calling too many times. A 503 with retry header helps the sender know that the request has no issue and the server recommends waiting. A 429 means too much is being sent.
+
+    - QA2: Why must a 401 from the provider become a 500 for your caller, and who should be alerted?
+        - Ans: A 401 is auth error or api-key issue the caller can't do anything about it, the developer team should be alerted.
+
+    - QA3: Give two concrete risks of putting exception messages in error responses.
+        - Ans: It could leak stack traces or keys or exception names. It makes the system vulnerable to both Security risk and Privacy, error from the server could contain private information like the data sent or contain api-keys.
+
+    - QA4: A user reports "it failed at about 3 pm". How does a request ID change how you investigate?
+        - Ans: We can trace exactly which request failed and what was sent. There could be an n number of requests sent at 3 pm, and id helps you target the exact issue.
