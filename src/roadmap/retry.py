@@ -14,7 +14,7 @@ async def call_with_retry(
     fn: Callable[[], Awaitable[T]],
     *,
     attempts: int = 4,
-    attempt_timeout: float = 10.0,
+    attempt_timeout: float | None = 10.0,
     base: float = 0.5,
     max_delay: float = 8.0,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,

@@ -33,3 +33,17 @@ Response:
 '''
 {"summary":"D-Day, on June 6, 1944, was a pivotal Allied invasion of Normandy that marked a turning point in WWII. Despite brutal resistance, heavy casualties, and intense preparations, American, British, and Canadian forces successfully breached Hitler's Atlantic Wall, enabling a crucial foothold in Western Europe that contributed to Germany's defeat and Europe's liberation.","word_count":52,"model":"gpt-4o-mini","input_tokens":379,"output_tokens":71,"latency_ms":2475}
 '''
+
+## Rate limit math
+
+Job: 2,000 rows, a limit of 50 requests a minute, 10 calls at a time, about 1 s per call.
+
+| Limit | Most requests a minute it allows | How you got it |
+| --- | --- | --- |
+| Rate limit | 50 | given |
+| Concurrency | 600 | 10 slots × (60 s ÷ ___ s per call) |
+| **Binding limit** | 50 | the smaller of the two |
+
+Minimum run time = 2,000 ÷ 50 = 40 minutes.
+
+The test measured about 2,388 s rather than exactly 2,400 s because first 10 free the 1990 at 1.2s each.
