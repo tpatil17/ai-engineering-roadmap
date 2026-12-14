@@ -77,3 +77,17 @@
 
     - QA4: A user reports "it failed at about 3 pm". How does a request ID change how you investigate?
         - Ans: We can trace exactly which request failed and what was sent. There could be an n number of requests sent at 3 pm, and id helps you target the exact issue.
+
+- ### Session 1.7 ###
+
+    - QA1: You have a semaphore of 10. Why do you still need a token bucket? Give numbers.
+        - Ans: The semaphore makes sure the concurrency limit is followed (at most 10 calls running at the same time), whereas the token bucket makes sure the rate limit is obeyed (at most 50 calls started per minute). Each tool does one job. With 10 calls at once and about 1 s per call, the semaphore alone allows 10 requests every second, which is 600 requests every minute. With a rate limit of 50 per minute, a system without a token bucket will violate the rate limit by 12 times.
+
+    - QA2: Why does test_long_run_rate end near 2,388 s rather than exactly 2,400 s?
+        - Ans: The first 10 requests are essentially free because the bucket starts full, with capacity = 10 tokens (this test uses only the bucket, so concurrency plays no part). The other 1990 have to wait 1.2 s each (60 s / 50 per minute), so the total is 10 x 0 + 1990 x 1.2 = 2388 s.
+
+    - QA3: Why might a bucket set to exactly the provider's limit still get 429 errors? What two settings fix it?
+        - Ans: After a quiet time the bucket refills to its capacity, so a burst can send that many requests at once on top of the steady rate. If there is no margin, a 60 second window can then hold more than the permitted requests. Two settings fix it: (1) set the rate a little below the provider's limit, for example 48 per minute against a limit of 50, to leave a safety margin; (2) keep the capacity small, for example 1, so a quiet spell cannot build up a big burst. test_burst_limited_with_margin uses exactly these two settings and stays under 50.
+
+    - QA4: Providers also limit tokens per minute. How would you change acquire to handle that? What would you pass in?
+        - Ans: Use a second bucket counted in LLM tokens instead of requests, with its rate set to the provider's tokens-per-minute limit. Note: the current bucket's tokens are permits for requests, not LLM input tokens. Change acquire to take a cost, acquire(cost: float = 1), and wait until cost tokens are available instead of always 1. What you pass in is an estimate of the request's token count made before the call: the prompt's tokens (counted with a tokenizer) plus the most output tokens allowed. Each call then does await requests_bucket.acquire() and await tokens_bucket.acquire(estimated_tokens). The token bucket's capacity must be at least as big as the largest single request, or that request would wait forever.

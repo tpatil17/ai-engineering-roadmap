@@ -41,7 +41,7 @@ Job: 2,000 rows, a limit of 50 requests a minute, 10 calls at a time, about 1 s 
 | Limit | Most requests a minute it allows | How you got it |
 | --- | --- | --- |
 | Rate limit | 50 | given |
-| Concurrency | 600 | 10 slots × (60 s ÷ ___ s per call) |
+| Concurrency | 600 | 10 slots × (60 s ÷ 1 s per call) |
 | **Binding limit** | 50 | the smaller of the two |
 
 Minimum run time = 2,000 ÷ 50 = 40 minutes.
