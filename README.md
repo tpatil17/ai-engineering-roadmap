@@ -47,3 +47,51 @@ Job: 2,000 rows, a limit of 50 requests a minute, 10 calls at a time, about 1 s 
 Minimum run time = 2,000 ÷ 50 = 40 minutes.
 
 The test measured about 2,388 s rather than exactly 2,400 s because first 10 free the 1990 at 1.2s each.
+
+## Crash and resume (session 1.8)
+
+Job: 2,000 prompts, `FakeLLM(latency=(0.2, 1.5))`, 50 calls at once, results saved to `results.db` as each one finishes.
+
+Command: `uv run python -m m01_python.ex7_resumable_job`
+
+### Run 1: interrupted with Ctrl+C
+
+```text
+100 rows finished this run
+200 rows finished this run
+300 rows finished this run
+400 rows finished this run
+500 rows finished this run
+```
+
+### Run 2: same command, resumed
+
+```text
+100 rows finished this run
+200 rows finished this run
+300 rows finished this run
+400 rows finished this run
+500 rows finished this run
+600 rows finished this run
+700 rows finished this run
+800 rows finished this run
+900 rows finished this run
+1000 rows finished this run
+1100 rows finished this run
+1200 rows finished this run
+1300 rows finished this run
+1400 rows finished this run
+this run: {'skipped': 547, 'success': 1453, 'failed': 0}
+store totals: {'ok': 2000}
+```
+
+### Summary
+
+| | Run 1 (interrupted) | Run 2 (resumed) |
+| --- | --- | --- |
+| Rows skipped | 0 | 547 |
+| Rows succeeded this run | 547 | 1,453 |
+| Rows failed this run | 0 | 0 |
+| Store total `ok` after the run | 547 | 2,000 |
+
+Rows done in both runs combined: 2,000 of 2,000. Run 2 skipped exactly the 547 rows run 1 had saved, so no saved work was repeated. Up to 50 calls (the concurrency) were in flight when Ctrl+C was pressed; they were never saved, so run 2 sent them again.
