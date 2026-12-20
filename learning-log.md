@@ -91,3 +91,17 @@
 
     - QA4: Providers also limit tokens per minute. How would you change acquire to handle that? What would you pass in?
         - Ans: Use a second bucket counted in LLM tokens instead of requests, with its rate set to the provider's tokens-per-minute limit. Note: the current bucket's tokens are permits for requests, not LLM input tokens. Change acquire to take a cost, acquire(cost: float = 1), and wait until cost tokens are available instead of always 1. What you pass in is an estimate of the request's token count made before the call: the prompt's tokens (counted with a tokenizer) plus the most output tokens allowed. Each call then does await requests_bucket.acquire() and await tokens_bucket.acquire(estimated_tokens). The token bucket's capacity must be at least as big as the largest single request, or that request would wait forever.
+
+- ### Session 1.8 ###
+
+    - QA1: Explain "idempotent" in your own words, using save_success as the example.
+        - Ans: A task or a functionality is "idempotent" if doing it multiple times for the same instant leaves the same outcome after doing it only ones. If a request that creates a Table "Name" is called twice with same name and only one table with "name" exists the request is idempotent.
+
+    - QA2: The job crashes after the LLM returned row 812 but before it was saved. What happens to row 812 on the next run, and what does it cost?
+        - Ans: On the next run the row is 812 is sent to the LLM again as it was never saved, the cost is an extra call and the tokens and latency associated with it.
+
+    - QA3: Why use a TaskGroup here instead of gather(return_exceptions=True)?
+        - Ans: gather exception true runs all tasks concurrently and on failure of one the others are still executed, we want to stop the moment we hit an error. TaskGroup raises the error on encounter and stops all tasks. The LLM errors are recorded in failure so the ones that stop TaskGroup are the ones that need a rewrite.
+
+    - QA4: One row fails on every run because its text breaks the model. How does storing attempts help, and what rule would you add? 
+        - Ans: Attempts help us identify repeated breakdown and isolate rows that are problematic and need to be handled. To avoid endless attempts we can cap the number of attempts and for text specifically we can enforce a check that rejects input that does not fit model requirements flagging an issue before anything is atempted.
